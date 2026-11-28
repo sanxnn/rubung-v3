@@ -803,7 +803,7 @@
                                         @foreach ($co->attachments as $attachment)
 
                                             <a
-                                                href="{{ asset('storage/' . $attachment->file_path) }}"
+                                                href="{{ route('admin.custom-orders.attachments.show', $attachment) }}"
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 class="group flex items-center gap-3 rounded-xl border border-gray-100 bg-gray-50 p-3 transition hover:border-[#F4C430] hover:bg-yellow-50"

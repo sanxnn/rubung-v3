@@ -53,6 +53,9 @@ Route::middleware(['auth', 'role'])->group(function () {
         Route::post('/refunds/{refundRequest}/complete', [RefundController::class, 'completeManual'])->name('refunds.complete');
 
         Route::get('/custom-orders', [CustomOrderController::class, 'index'])->name('custom-orders.index');
+        Route::get('/custom-orders/attachments/{attachment}', function (\App\Models\CustomOrderAttachment $attachment) {
+            return $attachment->imageResponse();
+        })->name('custom-orders.attachments.show');
         Route::get('/custom-orders/{customOrder}', [CustomOrderController::class, 'show'])->name('custom-orders.show');
         Route::patch('/custom-orders/{customOrder}/quote', [CustomOrderController::class, 'quote'])->name('custom-orders.quote');
         Route::patch('/custom-orders/{customOrder}/reject', [CustomOrderController::class, 'reject'])->name('custom-orders.reject');

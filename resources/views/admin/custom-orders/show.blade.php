@@ -30,7 +30,7 @@
                 <h2 class="font-semibold text-gray-900">Lampiran</h2>
                 <ul class="mt-3 space-y-2">
                     @foreach ($customOrder->attachments as $attachment)
-                        <li><a href="{{ Storage::disk('public')->url($attachment->file_path) }}" class="text-sm text-amber-700 hover:underline" target="_blank" rel="noopener noreferrer">Lampiran {{ $loop->iteration }}</a></li>
+                        <li><a href="{{ route('admin.custom-orders.attachments.show', $attachment) }}" class="text-sm text-amber-700 hover:underline" target="_blank" rel="noopener noreferrer">Lampiran {{ $loop->iteration }}</a></li>
                     @endforeach
                 </ul>
             </section>

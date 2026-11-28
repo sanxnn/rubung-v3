@@ -101,6 +101,19 @@ class OrderController extends Controller
         ]);
 
         $user = $request->user();
+        $checkoutKey = $request->header('Idempotency-Key');
+        if ($checkoutKey !== null) {
+            \Illuminate\Support\Facades\Validator::make(
+                ['idempotency_key' => $checkoutKey],
+                ['idempotency_key' => ['required', 'uuid']]
+            )->validate();
+
+            $existing = Order::whereBelongsTo($user)->where('checkout_key', $checkoutKey)->first();
+            if ($existing) {
+                return $this->checkoutResponse($existing, 200);
+            }
+        }
+
 
         /*
         |--------------------------------------------------------------------------
@@ -138,9 +151,16 @@ class OrderController extends Controller
             |--------------------------------------------------------------------------
             */
 
-            $order = DB::transaction(
-                function () use ($validated, $user, $address) {
+            [$order, $created] = DB::transaction(
+                function () use ($validated, $user, $address, $checkoutKey) {
                     $cart = Cart::where('user_id', $user->id)->lockForUpdate()->first();
+                    if ($checkoutKey !== null) {
+                        $existing = Order::whereBelongsTo($user)->where('checkout_key', $checkoutKey)->lockForUpdate()->first();
+                        if ($existing) {
+                            return [$existing, false];
+                        }
+                    }
+
                     $cartItems = $cart?->items()->lockForUpdate()->get();
                     if (! $cartItems || $cartItems->isEmpty()) {
                         throw new \RuntimeException('Keranjang kosong.');
@@ -368,6 +388,7 @@ class OrderController extends Controller
                     $order =
                         Order::create([
                             'user_id' => $user->id,
+                            'checkout_key' => $checkoutKey,
 
                             'address_id' => $address->id,
 
@@ -490,75 +511,70 @@ class OrderController extends Controller
                         ->items()
                         ->delete();
 
-                    return $order;
+                    return [$order, true];
                 }
             );
 
-            /*
-            |--------------------------------------------------------------------------
-            | CREATE MIDTRANS SNAP
-            |--------------------------------------------------------------------------
-            |
-            | Dilakukan SETELAH DB transaction selesai.
-            |--------------------------------------------------------------------------
-            */
-
-            $order->load([
-                'user',
-                'items',
-                'payment',
-                'datePromo',
-                'voucher',
-            ]);
-
-            try {
-                $this->createMidtransPayment($order);
-            } catch (\Throwable $paymentError) {
-                Log::error('Gagal membuat token pembayaran pesanan.', [
-                    'order_id' => $order->id,
-                    'error' => $paymentError->getMessage(),
-                ]);
+        } catch (\Exception $e) {
+            if ($e instanceof \Illuminate\Database\QueryException) {
+                throw $e;
             }
 
-            /*
-            |--------------------------------------------------------------------------
-            | RESPONSE
-            |--------------------------------------------------------------------------
-            */
-
-            $order->refresh();
-            $snapToken = $order->status === 'pending_payment' && $order->payment?->isPending()
-                ? $order->payment->snap_token
-                : null;
-
-            return response()->json([
-                'message' => $snapToken
-                    ? 'Pesanan berhasil dibuat.'
-                    : ($order->status === 'pending_payment'
-                        ? 'Pesanan berhasil dibuat. Silakan ulangi pembuatan pembayaran.'
-                        : 'Pesanan berhasil dibuat. Muat ulang status pesanan.'),
-
-                'data' => [
-                    'order' => new OrderResource(
-                        $order
-                    ),
-
-                    'payment' => [
-                        'payment_status' => $order->payment?->payment_status ?? 'pending',
-
-                        'amount' => $order
-                            ->final_amount,
-
-                        'snap_token' => $snapToken,
-                    ],
-                ],
-            ], 201);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'message' => $e->getMessage(),
-            ], 422);
+            return response()->json(['message' => $e->getMessage()], 422);
         }
+
+        if (! $created) {
+            return $this->checkoutResponse($order, 200);
+        }
+
+        $order->load([
+            'user',
+            'items',
+            'payment',
+            'datePromo',
+            'voucher',
+        ]);
+
+        try {
+            $this->createMidtransPayment($order);
+        } catch (\Throwable $paymentError) {
+            Log::error('Gagal membuat token pembayaran pesanan.', [
+                'order_id' => $order->id,
+                'error' => $paymentError->getMessage(),
+            ]);
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | RESPONSE
+        |--------------------------------------------------------------------------
+        */
+
+        return $this->checkoutResponse($order, 201);
+    }
+
+    private function checkoutResponse(Order $order, int $status)
+    {
+        $order->refresh()->loadMissing(['items', 'payment', 'datePromo', 'voucher']);
+        $snapToken = $order->status === 'pending_payment' && $order->payment?->isPending()
+            ? $order->payment->snap_token
+            : null;
+
+        return response()->json([
+            'message' => $snapToken
+                ? 'Pesanan berhasil dibuat.'
+                : ($order->status === 'pending_payment'
+                    ? 'Pesanan tercatat. Silakan ulangi pembuatan pembayaran.'
+                    : 'Pesanan tercatat. Muat ulang status pesanan.'),
+            'data' => [
+                'order' => new OrderResource($order),
+                'payment' => [
+                    'payment_status' => $order->payment?->payment_status ?? 'pending',
+                    'amount' => $order->final_amount,
+                    'snap_token' => $snapToken,
+                ],
+            ],
+        ], $status);
     }
 
     /*
