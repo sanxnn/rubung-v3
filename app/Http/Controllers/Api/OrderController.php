@@ -75,6 +75,20 @@ class OrderController extends Controller
 
     public function store(Request $request)
     {
+        $user = $request->user();
+        $checkoutKey = $request->header('Idempotency-Key');
+        if ($checkoutKey !== null) {
+            \Illuminate\Support\Facades\Validator::make(
+                ['idempotency_key' => $checkoutKey],
+                ['idempotency_key' => ['required', 'uuid']]
+            )->validate();
+
+            $existing = Order::whereBelongsTo($user)->where('checkout_key', $checkoutKey)->first();
+            if ($existing) {
+                return $this->checkoutResponse($existing, 200);
+            }
+        }
+
         /*
         |--------------------------------------------------------------------------
         | VALIDATION
@@ -99,21 +113,6 @@ class OrderController extends Controller
                 'string',
             ],
         ]);
-
-        $user = $request->user();
-        $checkoutKey = $request->header('Idempotency-Key');
-        if ($checkoutKey !== null) {
-            \Illuminate\Support\Facades\Validator::make(
-                ['idempotency_key' => $checkoutKey],
-                ['idempotency_key' => ['required', 'uuid']]
-            )->validate();
-
-            $existing = Order::whereBelongsTo($user)->where('checkout_key', $checkoutKey)->first();
-            if ($existing) {
-                return $this->checkoutResponse($existing, 200);
-            }
-        }
-
 
         /*
         |--------------------------------------------------------------------------
