@@ -54,6 +54,29 @@ class CheckoutConsistencyTest extends TestCase
         $this->assertDatabaseCount('orders', 1);
     }
 
+    public function test_checkout_replays_the_original_order_without_clearing_the_new_cart(): void
+    {
+        config()->set('midtrans.server_key', null);
+        $this->fakeShipping();
+        $cart = Cart::factory()->create();
+        $address = Address::factory()->create(['user_id' => $cart->user_id]);
+        $variant = ProductVariant::factory()->create(['stock' => 5]);
+        $item = ['cart_id' => $cart->id, 'product_variant_id' => $variant->id, 'quantity' => 1];
+        CartItem::factory()->create($item);
+        $headers = ['Idempotency-Key' => (string) \Illuminate\Support\Str::uuid()];
+        $payload = ['address_id' => $address->id];
+
+        $created = $this->actingAs($cart->user, 'sanctum')
+            ->postJson('/api/orders', $payload, $headers)->assertCreated();
+        CartItem::factory()->create($item);
+        $this->postJson('/api/orders', $payload, $headers)->assertOk()
+            ->assertJsonPath('data.order.id', $created->json('data.order.id'));
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertSame(1, $cart->items()->count());
+        $this->assertSame(4, $variant->fresh()->stock);
+    }
+
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     public function test_snap_uses_only_applied_discount_for_new_and_legacy_orders(): void
