@@ -70,7 +70,7 @@
         @yield('content')
     </main>
 
-    @include('storefront.footer')
+    @yield('footer')
 
     <a class="back-to-top" href="#page-top" aria-label="{{ __('storefront.back_to_top') }}"
         title="{{ __('storefront.back_to_top') }}" hidden>
@@ -118,8 +118,7 @@
         backToTop.addEventListener('click', () => {
             document.getElementById('storefront-brand').focus({ preventScroll: true });
         });
-
-        document.querySelector('[data-contact-feedback]')?.focus();
     </script>
+    @stack('scripts')
 </body>
 </html>

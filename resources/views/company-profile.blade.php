@@ -34,7 +34,30 @@
                 @else
                     <div class="collection-grid">
                         @foreach ($featured as $product)
-                            @include('storefront.product-card', ['showSales' => true])
+                            <article class="collection-card product-card">
+                                @if ($product->image)
+                                    <img class="product-media" src="{{ url('/api/storage-image/'.$product->image) }}" alt="{{ $product->name }}" width="480" height="360" loading="lazy">
+                                @else
+                                    <div class="product-media product-placeholder" aria-hidden="true">
+                                        <i class="fa-solid fa-image"></i>
+                                    </div>
+                                @endif
+                                <div class="product-card-body">
+                                    <p class="product-category">{{ $product->category?->name }}@if ($product->subcategory) · {{ $product->subcategory->name }}@endif</p>
+                                    <h3>{{ $product->name }}</h3>
+                                    @if ($product->description)
+                                        <p>{{ Str::limit($product->description, 125) }}</p>
+                                    @endif
+                                    <div class="product-card-meta">
+                                        @if ($product->variants_min_price !== null)
+                                            <strong>{{ __('storefront.price', ['price' => number_format($product->variants_min_price, 0, ',', '.')]) }}</strong>
+                                        @endif
+                                        @if ($product->units_sold > 0)
+                                            <span class="sales-badge">{{ __('storefront.sold', ['count' => $product->units_sold]) }}</span>
+                                        @endif
+                                    </div>
+                                </div>
+                            </article>
                         @endforeach
                     </div>
                 @endif
@@ -70,7 +93,26 @@
                     <p>{{ __('storefront.app_intro') }}</p>
                 </div>
                 <div class="app-download">
-                    @include('storefront.app-badges')
+                    @section('landing-app-badges')
+                        <div class="app-badges" aria-label="{{ __('storefront.app_stores') }}">
+                            @foreach ([
+                                ['Google Play', 'fa-google-play', config('services.storefront.google_play_url')],
+                                ['App Store', 'fa-apple', config('services.storefront.app_store_url')],
+                            ] as [$storeName, $icon, $storeUrl])
+                                @if ($storeUrl)
+                                    <a class="store-badge" href="{{ $storeUrl }}">
+                                        <i class="fa-brands {{ $icon }}" aria-hidden="true"></i>
+                                        <span><small>{{ __('storefront.download') }}</small>{{ $storeName }}</span>
+                                    </a>
+                                @else
+                                    <span class="store-badge store-badge-unavailable">
+                                        <i class="fa-brands {{ $icon }}" aria-hidden="true"></i>
+                                        <span><small>{{ __('storefront.unavailable') }}</small>{{ $storeName }}</span>
+                                    </span>
+                                @endif
+                            @endforeach
+                        </div>
+                    @show
                     @unless (config('services.storefront.google_play_url') && config('services.storefront.app_store_url'))
                         <a class="text-link" href="#contact">{{ __('storefront.ask_app') }}</a>
                     @endunless
@@ -130,3 +172,43 @@
             </form>
         </section>
 @endsection
+
+@section('footer')
+<footer class="site-footer">
+    <div class="shell footer-grid">
+        <div>
+            <a class="brand" href="{{ route('company.home') }}">
+                <span class="brand-icon"><i class="fa-solid fa-leaf" aria-hidden="true"></i></span>
+                <span>Batik Rubung Kuning</span>
+            </a>
+            <p>{{ __('storefront.footer_intro') }}</p>
+            @if ($publicEmail = config('services.storefront.public_email'))
+                <a class="text-link" href="mailto:{{ $publicEmail }}">{{ $publicEmail }}</a>
+            @endif
+        </div>
+        <nav aria-label="{{ __('storefront.footer_nav') }}">
+            <strong>{{ __('storefront.explore') }}</strong>
+            <a href="#home">{{ __('storefront.home') }}</a>
+            <a href="#catalog">{{ __('storefront.featured') }}</a>
+            <a href="{{ route('company.catalog') }}">{{ __('storefront.all_products') }}</a>
+            <a href="#store-info">{{ __('storefront.about') }}</a>
+            <a href="#download-app">{{ __('storefront.app') }}</a>
+            <a href="#contact">{{ __('storefront.contact') }}</a>
+        </nav>
+        <div>
+            <strong>{{ __('storefront.customer_app') }}</strong>
+            @yield('landing-app-badges')
+        </div>
+    </div>
+    <div class="shell footer-inner">
+        <p>© {{ date('Y') }} Batik Rubung Kuning</p>
+        <a href="{{ route('login') }}">{{ __('storefront.admin_login') }}</a>
+    </div>
+</footer>
+@endsection
+
+@push('scripts')
+    <script>
+        document.querySelector('[data-contact-feedback]')?.focus();
+    </script>
+@endpush
