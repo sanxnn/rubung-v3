@@ -146,3 +146,7 @@
         }
     </script>
 @endsection
+
+@section('footer')
+    @include('storefront.footer', ['homeSection' => route('company.home')])
+@endsection
