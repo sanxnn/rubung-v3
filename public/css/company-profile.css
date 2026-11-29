@@ -278,10 +278,8 @@ button, input, textarea { font: inherit; }
 }
 
 
-.storefront-preferences, .language-switcher { display: flex; align-items: center; gap: .25rem; }
-.storefront-preferences { flex: none; }
-.language-switcher { padding: .2rem; border-radius: .65rem; background: var(--surface); }
-.language-switcher a, .theme-toggle {
+.storefront-preferences { display: flex; align-items: center; flex: none; }
+.theme-toggle {
     display: inline-grid;
     place-items: center;
     min-width: 2.15rem;
@@ -292,7 +290,7 @@ button, input, textarea { font: inherit; }
     font-size: .875rem;
     font-weight: 700;
 }
-.language-switcher a[aria-current], .language-switcher a:hover, .theme-toggle:hover {
+.theme-toggle:hover {
     color: var(--gold-ink);
     background: var(--gold-soft);
 }

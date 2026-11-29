@@ -2,7 +2,6 @@
 
 @section('title', 'Batik Rubung Kuning | Galeri Batik Jember')
 @section('description', 'Kenali Batik Rubung Kuning di Jember, jelajahi koleksi batik, dan hubungi tim untuk pesanan Anda.')
-@section('content-language', 'id')
 
 @section('content')
         <section id="home" class="hero-section" aria-labelledby="hero-title">
@@ -103,26 +102,24 @@
                     <p>Aplikasi pelanggan memuat katalog, checkout, riwayat pesanan, dan informasi pengiriman.</p>
                 </div>
                 <div class="app-download">
-                    @section('landing-app-badges')
-                        <div class="app-badges" aria-label="Toko aplikasi">
-                            @foreach ([
-                                ['Google Play', 'fa-google-play', config('services.storefront.google_play_url')],
-                                ['App Store', 'fa-apple', config('services.storefront.app_store_url')],
-                            ] as [$storeName, $icon, $storeUrl])
-                                @if ($storeUrl)
-                                    <a class="store-badge" href="{{ $storeUrl }}">
-                                        <i class="fa-brands {{ $icon }}" aria-hidden="true"></i>
-                                        <span><small>Unduh di</small>{{ $storeName }}</span>
-                                    </a>
-                                @else
-                                    <span class="store-badge store-badge-unavailable">
-                                        <i class="fa-brands {{ $icon }}" aria-hidden="true"></i>
-                                        <span><small>Tautan belum tersedia</small>{{ $storeName }}</span>
-                                    </span>
-                                @endif
-                            @endforeach
-                        </div>
-                    @show
+                    <div class="app-badges" aria-label="Toko aplikasi">
+                        @foreach ([
+                            ['Google Play', 'fa-google-play', config('services.storefront.google_play_url')],
+                            ['App Store', 'fa-apple', config('services.storefront.app_store_url')],
+                        ] as [$storeName, $icon, $storeUrl])
+                            @if ($storeUrl)
+                                <a class="store-badge" href="{{ $storeUrl }}">
+                                    <i class="fa-brands {{ $icon }}" aria-hidden="true"></i>
+                                    <span><small>Unduh di</small>{{ $storeName }}</span>
+                                </a>
+                            @else
+                                <span class="store-badge store-badge-unavailable">
+                                    <i class="fa-brands {{ $icon }}" aria-hidden="true"></i>
+                                    <span><small>Tautan belum tersedia</small>{{ $storeName }}</span>
+                                </span>
+                            @endif
+                        @endforeach
+                    </div>
                     @unless (config('services.storefront.google_play_url') && config('services.storefront.app_store_url'))
                         <a class="text-link" href="#contact">Tanyakan akses aplikasi</a>
                     @endunless
@@ -149,10 +146,10 @@
                 @csrf
                 <h3>Kirim pesan</h3>
                 @if (session('contact_success'))
-                    <p class="notice notice-success" role="status" tabindex="-1" data-contact-feedback>{{ session('contact_success') }}</p>
+                    <p class="notice notice-success" role="status" lang="{{ app()->getLocale() }}" tabindex="-1" data-contact-feedback>{{ session('contact_success') }}</p>
                 @endif
                 @if ($errors->any())
-                    <div class="notice notice-error" role="alert" tabindex="-1" data-contact-feedback>
+                    <div class="notice notice-error" role="alert" lang="{{ app()->getLocale() }}" tabindex="-1" data-contact-feedback>
                         <ul>
                             @foreach ($errors->all() as $error)
                                 <li>{{ $error }}</li>
@@ -181,40 +178,6 @@
                 <button class="button button-primary" type="submit">Kirim Pesan</button>
             </form>
         </section>
-@endsection
-
-@section('footer')
-<footer class="site-footer" lang="id">
-    <div class="shell footer-grid">
-        <div>
-            <a class="brand" href="{{ route('company.home') }}">
-                <span class="brand-icon"><i class="fa-solid fa-leaf" aria-hidden="true"></i></span>
-                <span>Batik Rubung Kuning</span>
-            </a>
-            <p>Koleksi batik dan layanan pesanan khusus dari Jember, Jawa Timur.</p>
-            @if ($publicEmail = config('services.storefront.public_email'))
-                <a class="text-link" href="mailto:{{ $publicEmail }}">{{ $publicEmail }}</a>
-            @endif
-        </div>
-        <nav aria-label="Navigasi footer">
-            <strong>Jelajahi</strong>
-            <a href="#home">Beranda</a>
-            <a href="#catalog">Pilihan Batik</a>
-            <a href="{{ route('company.catalog') }}">Semua Produk</a>
-            <a href="#store-info">Tentang Kami</a>
-            <a href="#download-app">Aplikasi</a>
-            <a href="#contact">Hubungi Toko</a>
-        </nav>
-        <div>
-            <strong>Aplikasi Pelanggan</strong>
-            @yield('landing-app-badges')
-        </div>
-    </div>
-    <div class="shell footer-inner">
-        <p>© {{ date('Y') }} Batik Rubung Kuning</p>
-        <a href="{{ route('login') }}">Login Admin</a>
-    </div>
-</footer>
 @endsection
 
 @push('scripts')

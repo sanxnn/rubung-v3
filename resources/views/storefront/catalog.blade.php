@@ -1,13 +1,13 @@
 @extends('storefront.layout')
 
-@section('title', __('storefront.catalog_title'))
+@section('title', 'Katalog Produk | Batik Rubung Kuning')
 
 @section('content')
     <div class="section shell catalog-layout">
         <aside class="catalog-sidebar" aria-labelledby="catalog-filters-title">
             <div class="catalog-sidebar-heading">
                 <i class="fa-solid fa-sliders" aria-hidden="true"></i>
-                <h2 id="catalog-filters-title">{{ __('storefront.filters') }}</h2>
+                <h2 id="catalog-filters-title">Filter</h2>
                 <button class="catalog-filter-toggle" type="button" aria-labelledby="catalog-filters-title"
                     aria-controls="catalog-filter-form" aria-expanded="true" hidden>
                     <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
@@ -15,30 +15,30 @@
             </div>
             <form id="catalog-filter-form" class="catalog-filters" action="{{ route('company.catalog') }}" method="get">
                 @if ($errors->any())
-                    <ul class="catalog-filter-errors notice notice-error" role="alert">
+                    <ul class="catalog-filter-errors notice notice-error" role="alert" lang="{{ app()->getLocale() }}">
                         @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
                         @endforeach
                     </ul>
                 @endif
                 <div class="field">
-                    <label for="catalog-search">{{ __('storefront.product_name') }}</label>
+                    <label for="catalog-search">Nama produk</label>
                     <input id="catalog-search" name="q" value="{{ $search }}" type="search" maxlength="100"
-                        placeholder="{{ __('storefront.search_placeholder') }}">
+                        placeholder="Cari nama produk">
                 </div>
                 <div class="field">
-                    <label for="catalog-category">{{ __('storefront.category') }}</label>
+                    <label for="catalog-category">Kategori</label>
                     <select id="catalog-category" name="category">
-                        <option value="">{{ __('storefront.all_categories') }}</option>
+                        <option value="">Semua kategori</option>
                         @foreach ($categories as $option)
                             <option value="{{ $option->slug }}" @selected($category === $option->slug)>{{ $option->name }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="field">
-                    <label for="catalog-subcategory">{{ __('storefront.subcategory') }}</label>
+                    <label for="catalog-subcategory">Subkategori</label>
                     <select id="catalog-subcategory" name="subcategory">
-                        <option value="">{{ __('storefront.all_subcategories') }}</option>
+                        <option value="">Semua subkategori</option>
                         @foreach ($categories->where(fn ($option) => $option->subcategories->isNotEmpty()) as $option)
                             <optgroup label="{{ $option->name }}" data-category="{{ $option->slug }}">
                                 @foreach ($option->subcategories as $child)
@@ -49,51 +49,71 @@
                     </select>
                 </div>
                 <fieldset class="catalog-price">
-                    <legend>{{ __('storefront.price_range') }}</legend>
-                    <p id="catalog-price-note">{{ __('storefront.price_filter_note') }}</p>
+                    <legend>Rentang harga (Rp)</legend>
+                    <p id="catalog-price-note">Berdasarkan harga awal yang ditampilkan pada kartu produk.</p>
                     <div class="catalog-price-fields">
                         <div class="field">
-                            <label for="catalog-min-price">{{ __('storefront.min_price') }}</label>
+                            <label for="catalog-min-price">Minimum</label>
                             <input id="catalog-min-price" type="number" name="min_price" min="0" step="1"
                                 inputmode="numeric" value="{{ $minimum }}" aria-describedby="catalog-price-note">
                         </div>
                         <div class="field">
-                            <label for="catalog-max-price">{{ __('storefront.max_price') }}</label>
+                            <label for="catalog-max-price">Maksimum</label>
                             <input id="catalog-max-price" type="number" name="max_price" min="0" step="1"
                                 inputmode="numeric" value="{{ $maximum }}" aria-describedby="catalog-price-note">
                         </div>
                     </div>
                 </fieldset>
-                <button class="button button-primary" type="submit">{{ __('storefront.apply_filters') }}</button>
+                <button class="button button-primary" type="submit">Terapkan Filter</button>
                 @if ($search !== '' || $category !== '' || $subcategory !== null || $minimum !== null || $maximum !== null)
-                    <a class="button button-secondary" href="{{ route('company.catalog') }}">{{ __('storefront.reset') }}</a>
+                    <a class="button button-secondary" href="{{ route('company.catalog') }}">Reset Filter</a>
                 @endif
             </form>
         </aside>
 
         <section class="catalog-results" aria-labelledby="catalog-page-title">
             <div class="section-heading">
-                <h1 id="catalog-page-title">{{ __('storefront.catalog') }}</h1>
-                <p>{{ __('storefront.catalog_intro') }}</p>
+                <h1 id="catalog-page-title">Katalog Produk</h1>
+                <p>Jelajahi semua kategori atau cari produk berdasarkan nama.</p>
             </div>
             @if ($products->isEmpty())
-                <p class="empty-state">{{ __('storefront.empty_products') }}</p>
+                <p class="empty-state">Produk tidak ditemukan.</p>
             @else
-                <p class="result-count">{{ __('storefront.product_count', ['count' => $products->total()]) }}</p>
+                <p class="result-count">{{ $products->total() }} produk</p>
                 <div class="collection-grid">
                     @foreach ($products as $product)
-                        @include('storefront.product-card')
+                        <article class="collection-card product-card">
+                            @if ($product->image)
+                                <img class="product-media" src="{{ url('/api/storage-image/'.$product->image) }}" alt="{{ $product->name }}" width="480" height="360" loading="lazy">
+                            @else
+                                <div class="product-media product-placeholder" aria-hidden="true">
+                                    <i class="fa-solid fa-image"></i>
+                                </div>
+                            @endif
+                            <div class="product-card-body">
+                                <p class="product-category">{{ $product->category?->name }}@if ($product->subcategory) · {{ $product->subcategory->name }}@endif</p>
+                                <h3>{{ $product->name }}</h3>
+                                @if ($product->description)
+                                    <p>{{ Str::limit($product->description, 125) }}</p>
+                                @endif
+                                <div class="product-card-meta">
+                                    @if ($product->variants_min_price !== null)
+                                        <strong>Mulai Rp{{ number_format($product->variants_min_price, 0, ',', '.') }}</strong>
+                                    @endif
+                                </div>
+                            </div>
+                        </article>
                     @endforeach
                 </div>
             @endif
             @if ($products->hasPages())
-                <nav class="catalog-pagination" aria-label="{{ __('storefront.pagination') }}">
+                <nav class="catalog-pagination" aria-label="Halaman katalog">
                     @if ($products->previousPageUrl())
-                        <a class="button button-secondary" href="{{ $products->previousPageUrl() }}" rel="prev">{{ __('storefront.previous') }}</a>
+                        <a class="button button-secondary" href="{{ $products->previousPageUrl() }}" rel="prev">Sebelumnya</a>
                     @endif
-                    <span>{{ __('storefront.page_count', ['page' => $products->currentPage(), 'last' => $products->lastPage()]) }}</span>
+                    <span>Halaman {{ $products->currentPage() }} dari {{ $products->lastPage() }}</span>
                     @if ($products->nextPageUrl())
-                        <a class="button button-secondary" href="{{ $products->nextPageUrl() }}" rel="next">{{ __('storefront.next') }}</a>
+                        <a class="button button-secondary" href="{{ $products->nextPageUrl() }}" rel="next">Berikutnya</a>
                     @endif
                 </nav>
             @endif
@@ -145,8 +165,4 @@
             window.addEventListener('resize', updateCatalogOffset);
         }
     </script>
-@endsection
-
-@section('footer')
-    @include('storefront.footer', ['homeSection' => route('company.home')])
 @endsection
