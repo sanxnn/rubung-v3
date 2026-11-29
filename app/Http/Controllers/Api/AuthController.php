@@ -137,38 +137,52 @@ class AuthController extends Controller
             'birth_date' => ['required', 'date', 'before:today'],
         ]);
 
-        $emailChanged = strtolower($user->email) !== strtolower($validated['email']);
+        [$pendingEmail, $otp] = DB::transaction(function () use ($user, $validated) {
+            $user = User::query()->lockForUpdate()->findOrFail($user->id);
+            $pendingEmail = strcasecmp($user->email, $validated['email']) === 0
+                ? null
+                : strtolower($validated['email']);
 
-        DB::transaction(function () use ($user, $validated, $emailChanged) {
+            if ($pendingEmail !== null) {
+                if (User::where('pending_email', $pendingEmail)->whereKeyNot($user->id)->exists()) {
+                    throw ValidationException::withMessages([
+                        'email' => 'Alamat email sedang menunggu verifikasi.',
+                    ]);
+                }
+                $user->pending_email = $pendingEmail;
+            }
+
             $user->name = $validated['name'];
             $user->phone = $validated['phone'] ?? null;
-            $user->email = $validated['email'];
             $user->gender = $validated['gender'];
             $user->birth_date = $validated['birth_date'];
-
-            if ($emailChanged) {
-                $user->email_verified_at = null;
-            }
-
             $user->save();
 
-            if ($emailChanged) {
-                EmailOtp::where('user_id', $user->id)
-                    ->where('purpose', 'email_verification')
-                    ->delete();
+            if ($pendingEmail === null) {
+                return [null, null];
             }
+
+            EmailOtp::where('user_id', $user->id)
+                ->where('purpose', 'email_verification')
+                ->delete();
+
+            return [$pendingEmail, $this->createOtp($user, 'email_verification', $pendingEmail)];
         });
 
-        if ($emailChanged) {
-            $otp = $this->createOtp($user, 'email_verification');
-            $this->sendOtpEmail($user->email, $user->name, $otp, 'email_verification');
+        if ($otp !== null) {
+            try {
+                $this->sendOtpEmail($pendingEmail, $user->name, $otp, 'email_verification');
+            } catch (\Throwable $error) {
+                report($error);
+                $otp = null;
+            }
         }
 
         $user->refresh();
 
         return response()->json([
-            'message' => $emailChanged
-                ? 'Profile berhasil diperbarui. OTP verifikasi telah dikirim ke email baru.'
+            'message' => $pendingEmail !== null
+                ? ($otp === null ? 'Profil diperbarui. Silakan kirim ulang OTP.' : 'Profil diperbarui. OTP dikirim ke email baru.')
                 : 'Profile berhasil diperbarui.',
             'data' => [
                 'user' => $user,
@@ -189,13 +203,16 @@ class AuthController extends Controller
             'otp' => ['required', 'digits:6'],
         ]);
 
-        $user = User::where('email', $validated['email'])->first();
+        $email = strtolower($validated['email']);
+        $user = User::whereIn('email', [$validated['email'], $email])->first()
+            ?? User::where('pending_email', $email)->first();
 
         if (!$user) {
             return response()->json(['message' => 'Email tidak ditemukan.'], 404);
         }
 
-        if ($user->email_verified_at) {
+        $changingEmail = $user->pending_email === $email;
+        if ($user->email_verified_at && ! $changingEmail) {
             return response()->json([
                 'message' => 'Email sudah diverifikasi.',
                 'data' => ['email_verified' => true],
@@ -204,6 +221,7 @@ class AuthController extends Controller
 
         $otpRecord = EmailOtp::where('user_id', $user->id)
             ->where('purpose', 'email_verification')
+            ->where('email', $changingEmail ? $email : $user->email)
             ->whereNull('used_at')
             ->latest()
             ->first();
@@ -225,12 +243,24 @@ class AuthController extends Controller
             return response()->json(['message' => 'OTP tidak valid.'], 422);
         }
 
-        DB::transaction(function () use ($user, $otpRecord) {
-            $user->email_verified_at = now();
-            $user->save();
+        DB::transaction(function () use ($user, $otpRecord, $changingEmail, $email) {
+            $locked = User::query()->lockForUpdate()->findOrFail($user->id);
+            $otp = EmailOtp::query()->lockForUpdate()->find($otpRecord->id);
+            if (! $otp || $otp->used_at || ($changingEmail && $locked->pending_email !== $email)) {
+                abort(422, 'OTP tidak lagi berlaku.');
+            }
+            if ($changingEmail) {
+                if (User::where('email', $email)->whereKeyNot($locked->id)->exists()) {
+                    abort(422, 'Alamat email sudah terdaftar.');
+                }
+                $locked->email = $email;
+                $locked->pending_email = null;
+            }
+            $locked->email_verified_at = now();
+            $locked->save();
 
-            $otpRecord->used_at = now();
-            $otpRecord->save();
+            $otp->used_at = now();
+            $otp->save();
         });
 
         return response()->json([
@@ -251,13 +281,16 @@ class AuthController extends Controller
     {
         $validated = $request->validate(['email' => ['required', 'email']]);
 
-        $user = User::where('email', $validated['email'])->first();
+        $email = strtolower($validated['email']);
+        $user = User::whereIn('email', [$validated['email'], $email])->first()
+            ?? User::where('pending_email', $email)->first();
 
         if (!$user) {
             return response()->json(['message' => 'Email tidak ditemukan.'], 404);
         }
 
-        if ($user->email_verified_at) {
+        $changingEmail = $user->pending_email === $email;
+        if ($user->email_verified_at && ! $changingEmail) {
             return response()->json(['message' => 'Email sudah diverifikasi.']);
         }
 
@@ -265,8 +298,9 @@ class AuthController extends Controller
             ->where('purpose', 'email_verification')
             ->delete();
 
-        $otp = $this->createOtp($user, 'email_verification');
-        $this->sendOtpEmail($user->email, $user->name, $otp, 'email_verification');
+        $destination = $changingEmail ? $email : $user->email;
+        $otp = $this->createOtp($user, 'email_verification', $destination);
+        $this->sendOtpEmail($destination, $user->name, $otp, 'email_verification');
 
         return response()->json(['message' => 'OTP verifikasi baru telah dikirim ke email Anda.']);
     }
@@ -448,13 +482,13 @@ class AuthController extends Controller
     | Helpers
     |--------------------------------------------------------------------------
     */
-    private function createOtp(User $user, string $purpose): string
+    private function createOtp(User $user, string $purpose, ?string $email = null): string
     {
         $otp = (string) random_int(100000, 999999);
 
         EmailOtp::create([
             'user_id' => $user->id,
-            'email' => $user->email,
+            'email' => $email ?? $user->email,
             'otp_hash' => Hash::make($otp),
             'purpose' => $purpose,
             'expires_at' => now()->addMinutes(10),

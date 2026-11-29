@@ -293,13 +293,13 @@ Response:
 {
   "message": "Profile berhasil diperbarui. OTP verifikasi telah dikirim ke email baru.",
   "data": {
-    "user": { "id": 7, "name": "Siti Aminah", "email": "siti.baru@example.com", "email_verified_at": null },
-    "email_verified": false
+    "user": { "id": 7, "name": "Siti Aminah", "email": "siti@example.com", "pending_email": "siti.baru@example.com", "email_verified_at": "2026-11-19T08:00:00Z" },
+    "email_verified": true
   }
 }
 ```
 
-Pesan berbeda jika email tidak berubah. Saat email berubah, tampilkan layar verifikasi OTP lagi. Reset password mencabut semua token login lama.
+Pesan berbeda jika email tidak berubah. Jika `data.user.pending_email` terisi, tampilkan layar OTP untuk alamat tersebut. Alamat aktif dipertahankan sampai OTP alamat baru berhasil. Reset password mencabut semua token login lama.
 
 ## Alamat
 
@@ -452,6 +452,8 @@ Jumlah tambah minimal 1; menambah varian yang sama menambah jumlah lama, sedangk
 }
 ```
 
+Klien dapat mengirim header `Idempotency-Key` berupa UUID untuk `POST /orders`. Setelah gangguan koneksi, ulangi payload dengan UUID yang sama. Jika percobaan sudah membuat pesanan, respons `200` mengembalikan pesanan yang sama tanpa membuat pesanan atau mengosongkan keranjang lagi. Gunakan UUID baru untuk checkout yang berbeda.
+
 Simpan `data.order.id` dari respons checkout. Buka Snap hanya jika `data.order.status` adalah `pending_payment` dan `data.payment.snap_token` tersedia. Jika token kosong dan pesanan masih `pending_payment`, panggil `POST /payments/{orderId}/snap-token` tanpa body untuk mencoba lagi. Token juga dapat kosong ketika webhook sudah mengubah status sebelum checkout selesai. Jika pembayaran telah terkonfirmasi, baca `data.payment.payment_status: "success"` dan muat ulang detail. Response saat token baru berhasil dibuat:
 
 ```json
@@ -581,7 +583,7 @@ Response `201` (juga bentuk detail `GET /custom-orders/{id}`):
 
 `GET /custom-orders` memakai `data: [<CustomOrderResource>, ...]`, `links`, dan `meta` dengan `per_page: 10`. Setelah admin memberi penawaran, `status` menjadi `quoted` dan `estimated_price`, `estimated_time`, `admin_notes` terisi sesuai keputusan admin.
 
-`POST /custom-orders/{id}/attachments` menerima `multipart/form-data` dengan satu atau beberapa `attachments[]` dan mengembalikan `CustomOrderResource` lengkap dengan status `201`. Hanya pemilik dapat menambah gambar saat status `pending_review`. Batas total adalah 5 gambar per custom order, masing-masing maksimal 2 MB, berformat JPEG, PNG, atau WebP. Ukuran total satu request juga mengikuti `post_max_size` PHP; unggah bertahap jika batas server lebih kecil. Validasi gagal mengembalikan `422`; ID milik pelanggan lain mengembalikan `404`. Setiap `attachments[].file_path` adalah path relatif pada disk publik dan dapat ditampilkan melalui `/api/storage-image/{file_path}`.
+`POST /custom-orders/{id}/attachments` menerima `multipart/form-data` dengan satu atau beberapa `attachments[]` dan mengembalikan `CustomOrderResource` lengkap dengan status `201`. Hanya pemilik dapat menambah gambar saat status `pending_review`. Batas total adalah 5 gambar per custom order, masing-masing maksimal 2 MB, berformat JPEG, PNG, atau WebP. Ukuran total satu request juga mengikuti `post_max_size` PHP; unggah bertahap jika batas server lebih kecil. Validasi gagal mengembalikan `422`; ID milik pelanggan lain mengembalikan `404`. Setiap `attachments[].file_path` adalah path relatif privat. Ambil gambar melalui `/api/storage-image/{file_path}` dengan Bearer token pemilik. Gambar katalog tetap dapat dimuat secara publik.
 
 `POST /custom-orders/4/approve` hanya saat `quoted`:
 
@@ -607,3 +609,5 @@ Response `201`:
 - `shipping.weight` pada respons pesanan bernilai tetap `2000`. Nilai aktual untuk perhitungan ongkir mengikuti konfigurasi backend.
 
 Perbarui panduan ini bersama perubahan rute, validasi request, atau resource API.
+
+Untuk deployment perubahan akses lampiran, hentikan sementara penulisan lampiran dari versi lama dan jalankan `php artisan custom-orders:privatize-attachments` pada volume yang menyimpan unggahan. Pastikan direktori publik `custom-orders` kosong dan hapus salinan cache/CDN lama. Versi Flutter yang memuat foto melalui Dio terautentikasi perlu dirilis bersama perubahan ini.

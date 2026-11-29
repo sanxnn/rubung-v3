@@ -89,7 +89,7 @@ class CustomOrderController extends Controller
                 return $customOrder;
             });
         } catch (Throwable $error) {
-            Storage::disk('public')->delete($storedPaths);
+            Storage::disk('local')->delete($storedPaths);
             throw $error;
         }
 
@@ -131,7 +131,7 @@ class CustomOrderController extends Controller
                 $this->saveAttachments($customOrder, $validated['attachments'], $request->user()->id, $storedPaths);
             });
         } catch (Throwable $error) {
-            Storage::disk('public')->delete($storedPaths);
+            Storage::disk('local')->delete($storedPaths);
             throw $error;
         }
 
@@ -143,7 +143,7 @@ class CustomOrderController extends Controller
     private function saveAttachments(CustomOrder $customOrder, array $files, int $userId, array &$storedPaths): void
     {
         foreach ($files as $file) {
-            $path = $file->store('custom-orders/'.$customOrder->id, 'public');
+            $path = $file->store('custom-orders/'.$customOrder->id, 'local');
 
             if ($path === false) {
                 throw new \RuntimeException('Gagal menyimpan lampiran custom order.');

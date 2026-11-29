@@ -83,20 +83,22 @@ class StorefrontTest extends TestCase
             ->assertRedirect('/katalog')->assertSessionHasErrors('max_price');
     }
 
-    public function test_storefront_language_persists_between_pages_and_translates_contact_feedback(): void
+    public function test_storefront_copy_is_indonesian_and_contact_feedback_respects_locale(): void
     {
         $originalLocale = app()->getLocale();
         Mail::fake();
         config(['services.contact.email' => 'contact@example.test']);
 
         $this->get('/?lang=en')->assertOk()
-            ->assertSee('lang="en"', false)
-            ->assertSee('e.g. Siti Aminah')
-            ->assertSee('Tell us what you need or include your order number.')
-            ->assertSee('aria-label="Dark mode"', false);
+            ->assertSee('<html lang="id"', false)
+            ->assertSee('Batik dari Jember,')
+            ->assertSee('Contoh: Siti Aminah')
+            ->assertSee('Ceritakan kebutuhan Anda atau sertakan nomor pesanan.')
+            ->assertSee('aria-label="Mode gelap"', false)
+            ->assertSee('href="#contact"', false);
         $this->get('/katalog?q=Ikat')->assertOk()
-            ->assertSee('Product Catalog')->assertSee('No products found.')
-            ->assertSee('q=Ikat&amp;lang=id', false);
+            ->assertSee('Katalog Produk')->assertSee('Produk tidak ditemukan.')
+            ->assertSee('href="'.route('company.home').'#contact"', false);
 
         $this->from('/?lang=en')->post('/contact', [])->assertSessionHasErrors([
             'name' => 'Enter your full name.',

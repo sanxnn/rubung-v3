@@ -100,12 +100,24 @@ Route::prefix('bundles')->group(function () {
 
 Route::post('/payments/midtrans/webhook', [PaymentController::class, 'notification']);
 
+Route::get('/storage-image/custom-orders/{path}', function (\Illuminate\Http\Request $request, string $path) {
+    $attachment = \App\Models\CustomOrderAttachment::query()
+        ->where('file_path', 'custom-orders/'.$path)
+        ->whereHas('customOrder', fn ($query) => $query->where('user_id', $request->user()->id))
+        ->firstOrFail();
+
+    return $attachment->imageResponse();
+})->where('path', '.*')->middleware('auth:sanctum');
+
 Route::get('/storage-image/{path}', function ($path) {
+    abort_if(str_starts_with($path, 'custom-orders/'), 404);
+
     $publicDirectory = realpath(storage_path('app/public'));
     $filePath = realpath(storage_path('app/public/'.$path));
 
     if (! $publicDirectory || ! $filePath ||
         ! str_starts_with($filePath, $publicDirectory.DIRECTORY_SEPARATOR) ||
+        str_starts_with($filePath, $publicDirectory.DIRECTORY_SEPARATOR.'custom-orders'.DIRECTORY_SEPARATOR) ||
         ! is_file($filePath)) {
         return response()->json(['message' => 'File tidak ditemukan'], 404);
     }

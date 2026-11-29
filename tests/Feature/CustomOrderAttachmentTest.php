@@ -15,7 +15,7 @@ class CustomOrderAttachmentTest extends TestCase
 
     public function test_customer_can_upload_images_when_creating_and_before_review(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $customer = User::factory()->create();
 
         $created = $this->actingAs($customer, 'sanctum')
@@ -28,7 +28,8 @@ class CustomOrderAttachmentTest extends TestCase
 
         $order = CustomOrder::findOrFail($created->json('data.id'));
         $firstPath = $created->json('data.attachments.0.file_path');
-        Storage::disk('public')->assertExists($firstPath);
+        Storage::disk('local')->assertExists($firstPath);
+        $this->get('/api/storage-image/'.$firstPath)->assertOk();
         $this->assertSame($customer->id, $order->attachments()->firstOrFail()->uploaded_by);
 
         $this->postJson('/api/custom-orders/'.$order->id.'/attachments', [
@@ -38,12 +39,26 @@ class CustomOrderAttachmentTest extends TestCase
         $this->getJson('/api/custom-orders/'.$order->id)
             ->assertOk()
             ->assertJsonCount(2, 'data.attachments');
-        Storage::disk('public')->assertExists($order->attachments()->pluck('file_path')->all());
+        Storage::disk('local')->assertExists($order->attachments()->pluck('file_path')->all());
+    }
+
+    public function test_legacy_attachment_transfer_can_be_retried(): void
+    {
+        $public = Storage::fake('public');
+        $private = Storage::fake('local');
+        $path = 'custom-orders/1/referensi.jpg';
+        $public->put($path, 'existing photo');
+
+        $this->artisan('custom-orders:privatize-attachments')->assertSuccessful();
+        $this->artisan('custom-orders:privatize-attachments')->assertSuccessful();
+
+        $public->assertMissing($path);
+        $this->assertSame('existing photo', $private->get($path));
     }
 
     public function test_attachment_upload_checks_owner_status_count_and_file_type(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $customer = User::factory()->create();
         $other = User::factory()->create();
         $order = CustomOrder::factory()->create(['user_id' => $customer->id, 'status' => 'pending_review']);

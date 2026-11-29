@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class CustomOrderAttachment extends Model
 {
@@ -20,6 +21,16 @@ class CustomOrderAttachment extends Model
     protected $casts = [
         'created_at' => 'datetime',
     ];
+
+    public function imageResponse()
+    {
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($this->file_path), 404);
+
+        return $disk->response($this->file_path, null, [
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
 
     public function customOrder()
     {
