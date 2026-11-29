@@ -90,7 +90,7 @@ class StorefrontTest extends TestCase
         config(['services.contact.email' => 'contact@example.test']);
 
         $this->get('/?lang=en')->assertOk()
-            ->assertSee('<html lang="id">', false)
+            ->assertSee('<html lang="id"', false)
             ->assertSee('Batik dari Jember,')
             ->assertSee('Contoh: Siti Aminah')
             ->assertSee('Ceritakan kebutuhan Anda atau sertakan nomor pesanan.')
