@@ -5,27 +5,44 @@
                 <span class="brand-icon"><i class="fa-solid fa-leaf" aria-hidden="true"></i></span>
                 <span>Batik Rubung Kuning</span>
             </a>
-            <p>{{ __('storefront.footer_intro') }}</p>
+            <p>Koleksi batik dan layanan pesanan khusus dari Jember, Jawa Timur.</p>
             @if ($publicEmail = config('services.storefront.public_email'))
                 <a class="text-link" href="mailto:{{ $publicEmail }}">{{ $publicEmail }}</a>
             @endif
         </div>
-        <nav aria-label="{{ __('storefront.footer_nav') }}">
-            <strong>{{ __('storefront.explore') }}</strong>
-            <a href="{{ $homeSection }}#home">{{ __('storefront.home') }}</a>
-            <a href="{{ $homeSection }}#catalog">{{ __('storefront.featured') }}</a>
-            <a href="{{ route('company.catalog') }}">{{ __('storefront.all_products') }}</a>
-            <a href="{{ $homeSection }}#store-info">{{ __('storefront.about') }}</a>
-            <a href="{{ $homeSection }}#download-app">{{ __('storefront.app') }}</a>
-            <a href="{{ $homeSection }}#contact">{{ __('storefront.contact') }}</a>
+        <nav aria-label="Navigasi footer">
+            <strong>Jelajahi</strong>
+            <a href="{{ $homeSection }}#home">Beranda</a>
+            <a href="{{ $homeSection }}#catalog">Pilihan Batik</a>
+            <a href="{{ route('company.catalog') }}">Semua Produk</a>
+            <a href="{{ $homeSection }}#store-info">Tentang Kami</a>
+            <a href="{{ $homeSection }}#download-app">Aplikasi</a>
+            <a href="{{ $homeSection }}#contact">Hubungi Toko</a>
         </nav>
         <div>
-            <strong>{{ __('storefront.customer_app') }}</strong>
-            @include('storefront.app-badges')
+            <strong>Aplikasi Pelanggan</strong>
+            <div class="app-badges" aria-label="Toko aplikasi">
+                @foreach ([
+                    ['Google Play', 'fa-google-play', config('services.storefront.google_play_url')],
+                    ['App Store', 'fa-apple', config('services.storefront.app_store_url')],
+                ] as [$storeName, $icon, $storeUrl])
+                    @if ($storeUrl)
+                        <a class="store-badge" href="{{ $storeUrl }}">
+                            <i class="fa-brands {{ $icon }}" aria-hidden="true"></i>
+                            <span><small>Unduh di</small>{{ $storeName }}</span>
+                        </a>
+                    @else
+                        <span class="store-badge store-badge-unavailable">
+                            <i class="fa-brands {{ $icon }}" aria-hidden="true"></i>
+                            <span><small>Tautan belum tersedia</small>{{ $storeName }}</span>
+                        </span>
+                    @endif
+                @endforeach
+            </div>
         </div>
     </div>
     <div class="shell footer-inner">
         <p>© {{ date('Y') }} Batik Rubung Kuning</p>
-        <a href="{{ route('login') }}">{{ __('storefront.admin_login') }}</a>
+        <a href="{{ route('login') }}">Login Admin</a>
     </div>
 </footer>

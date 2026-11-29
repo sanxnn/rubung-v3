@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="@yield('description', __('storefront.meta'))">
-    <title>@yield('title', __('storefront.home_title'))</title>
+    <meta name="description" content="@yield('description', 'Kenali Batik Rubung Kuning di Jember, jelajahi koleksi batik, dan hubungi tim untuk pesanan Anda.')">
+    <title>@yield('title', 'Batik Rubung Kuning | Galeri Batik Jember')</title>
     <script>
         (() => {
             try {
@@ -25,55 +25,17 @@
         $onHome = request()->routeIs('company.home');
         $homeSection = $onHome ? '' : route('company.home');
     @endphp
-    <a class="skip-link" href="#main">{{ __('storefront.skip') }}</a>
-    <header class="site-header">
-        <div class="shell header-inner">
-            <a class="brand" id="storefront-brand" href="{{ $homeSection }}#page-top">
-                <span class="brand-icon"><i class="fa-solid fa-leaf" aria-hidden="true"></i></span>
-                <span>Batik Rubung Kuning</span>
-            </a>
-            <nav class="desktop-nav" aria-label="{{ __('storefront.primary_nav') }}">
-                <a href="{{ $homeSection }}#home" @if ($onHome) aria-current="page" @endif>{{ __('storefront.home') }}</a>
-                <a href="{{ route('company.catalog') }}" @if (! $onHome) aria-current="page" @endif>{{ __('storefront.collections') }}</a>
-                <a href="{{ $homeSection }}#store-info">{{ __('storefront.about') }}</a>
-                <a href="{{ $homeSection }}#download-app">{{ __('storefront.app') }}</a>
-            </nav>
-            <div class="storefront-preferences">
-                <nav class="language-switcher" aria-label="{{ __('storefront.language') }}">
-                    @foreach (['id' => 'Bahasa Indonesia', 'en' => 'English'] as $language => $label)
-                        <a href="{{ request()->fullUrlWithQuery(['lang' => $language]) }}"
-                            lang="{{ $language }}" hreflang="{{ $language }}" aria-label="{{ $label }}"
-                            @if (app()->getLocale() === $language) aria-current="true" @endif>{{ strtoupper($language) }}</a>
-                    @endforeach
-                </nav>
-                <button class="theme-toggle" type="button" aria-label="{{ __('storefront.theme') }}"
-                    title="{{ __('storefront.theme') }}" aria-pressed="false" hidden>
-                    <i class="fa-solid fa-moon theme-moon" aria-hidden="true"></i>
-                    <i class="fa-solid fa-sun theme-sun" aria-hidden="true"></i>
-                </button>
-            </div>
-            <a class="button button-primary header-contact" href="{{ $homeSection }}#contact">{{ __('storefront.contact') }}</a>
-            <details class="mobile-nav">
-                <summary>{{ __('storefront.menu') }}</summary>
-                <nav aria-label="{{ __('storefront.mobile_nav') }}">
-                    <a href="{{ $homeSection }}#home" @if ($onHome) aria-current="page" @endif>{{ __('storefront.home') }}</a>
-                    <a href="{{ route('company.catalog') }}" @if (! $onHome) aria-current="page" @endif>{{ __('storefront.collections') }}</a>
-                    <a href="{{ $homeSection }}#store-info">{{ __('storefront.about') }}</a>
-                    <a href="{{ $homeSection }}#download-app">{{ __('storefront.app') }}</a>
-                    <a href="{{ $homeSection }}#contact">{{ __('storefront.contact') }}</a>
-                </nav>
-            </details>
-        </div>
-    </header>
+    <a class="skip-link" href="#main">Lewati ke konten utama</a>
+    @include('storefront.navbar')
 
-    <main id="main" lang="@yield('content-language', app()->getLocale())">
+    <main id="main">
         @yield('content')
     </main>
 
-    @yield('footer')
+    @include('storefront.footer')
 
-    <a class="back-to-top" href="#page-top" aria-label="{{ __('storefront.back_to_top') }}"
-        title="{{ __('storefront.back_to_top') }}" hidden>
+    <a class="back-to-top" href="#page-top" aria-label="Kembali ke atas"
+        title="Kembali ke atas" hidden>
         <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
     </a>
 
