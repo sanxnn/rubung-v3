@@ -91,8 +91,10 @@ class StorefrontTest extends TestCase
 
         $this->get('/?lang=en')->assertOk()
             ->assertSee('lang="en"', false)
-            ->assertSee('e.g. Siti Aminah')
-            ->assertSee('Tell us what you need or include your order number.')
+            ->assertSee('<main id="main" lang="id">', false)
+            ->assertSee('Batik dari Jember,')
+            ->assertSee('Contoh: Siti Aminah')
+            ->assertSee('Ceritakan kebutuhan Anda atau sertakan nomor pesanan.')
             ->assertSee('aria-label="Dark mode"', false);
         $this->get('/katalog?q=Ikat')->assertOk()
             ->assertSee('Product Catalog')->assertSee('No products found.')

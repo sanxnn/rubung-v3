@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="{{ __('storefront.meta') }}">
+    <meta name="description" content="@yield('description', __('storefront.meta'))">
     <title>@yield('title', __('storefront.home_title'))</title>
     <script>
         (() => {
@@ -66,7 +66,7 @@
         </div>
     </header>
 
-    <main id="main">
+    <main id="main" lang="@yield('content-language', app()->getLocale())">
         @yield('content')
     </main>
 
