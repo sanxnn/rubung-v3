@@ -60,6 +60,27 @@ class AdminPagesTest extends TestCase
         $this->get(route('admin.dashboard'))->assertViewHas('stats', fn ($stats) => $stats['low_stock_items'] === 0);
     }
 
+    public function test_admin_product_and_bundle_images_use_the_storage_api(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $this->actingAs(User::where('role', 'admin')->firstOrFail());
+
+        $product = Product::where('slug', 'canting')->firstOrFail();
+        $product->update(['image' => 'products/canting.jpg']);
+
+        $bundle = Product::whereHas('category', fn ($query) => $query->where('name', 'Bundling'))->firstOrFail();
+        $bundle->update(['image' => 'products/bundle.jpg']);
+
+        $this->get(route('admin.products.index'))->assertOk()
+            ->assertSee('src="'.url('/api/storage-image/'.$product->image).'"', false);
+
+        $page = $this->get(route('admin.bundles.index'))->assertOk();
+        $this->assertSame(2, substr_count(
+            $page->getContent(),
+            'src="'.url('/api/storage-image/'.$bundle->image).'"',
+        ));
+    }
+
     public function test_admin_labels_only_batik_zero_stock_as_preorder(): void
     {
         $batik = Category::factory()->batik()->create();

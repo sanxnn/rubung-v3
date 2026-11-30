@@ -65,7 +65,7 @@
                                         <div
                                             class="h-12 w-12 shrink-0 rounded-lg bg-purple-50 overflow-hidden border border-purple-100 flex items-center justify-center">
                                             @if ($bundle->image)
-                                                <img src="{{ asset('storage/' . $bundle->image) }}"
+                                                <img src="{{ url('/api/storage-image/'.$bundle->image) }}"
                                                     class="h-full w-full object-cover">
                                             @else
                                                 <i class="fa-solid fa-gift text-purple-400"></i>
@@ -534,7 +534,7 @@
                                         @if ($bundle->image)
                                             <div class="mb-3 flex items-center gap-3">
 
-                                                <img src="{{ asset('storage/' . $bundle->image) }}"
+                                                <img src="{{ url('/api/storage-image/'.$bundle->image) }}"
                                                     class="h-16 w-16 rounded-xl object-cover border border-gray-200">
 
                                                 <p class="text-xs text-gray-500">

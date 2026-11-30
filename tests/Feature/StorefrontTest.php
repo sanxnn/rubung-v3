@@ -24,6 +24,18 @@ class StorefrontTest extends TestCase
         $this->get('/katalog')->assertOk()->assertSee('Produk tidak ditemukan.');
     }
 
+    public function test_app_release_links_open_in_a_new_tab(): void
+    {
+        $link = 'href="https://github.com/sanxnn/batik_app/releases" target="_blank"';
+
+        foreach (['/' => 4, '/katalog' => 2] as $path => $expectedLinks) {
+            $page = $this->get($path)->assertOk()
+                ->assertSee('Android')->assertSee('iOS');
+
+            $this->assertSame($expectedLinks, substr_count($page->getContent(), $link));
+        }
+    }
+
     public function test_home_ranks_batik_by_paid_non_refunded_units_and_catalog_includes_all_categories(): void
     {
         $batik = Category::factory()->batik()->create();

@@ -37,8 +37,7 @@ return [
 
     'storefront' => [
         'public_email' => env('STOREFRONT_EMAIL'),
-        'android_apk_url' => 'https://github.com/sanxnn/batik_app/releases/download/v2.0.0/batik-app-v2.0.0.apk',
-        'app_store_url' => env('STOREFRONT_APP_STORE_URL'),
+        'app_releases_url' => 'https://github.com/sanxnn/batik_app/releases',
     ],
 
     'contact' => [
