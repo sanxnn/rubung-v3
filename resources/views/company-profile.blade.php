@@ -102,15 +102,15 @@
                     <p>Aplikasi pelanggan memuat katalog, checkout, riwayat pesanan, dan informasi pengiriman.</p>
                 </div>
                 <div class="grid gap-3">
-                    <div class="flex flex-wrap items-center gap-3" aria-label="Toko aplikasi">
+                    <div class="flex flex-wrap items-center gap-3" aria-label="Unduhan aplikasi">
                         @foreach ([
-                            ['Google Play', 'fa-google-play', config('services.storefront.google_play_url')],
-                            ['App Store', 'fa-apple', config('services.storefront.app_store_url')],
-                        ] as [$storeName, $icon, $storeUrl])
+                            ['Android', 'fa-android', config('services.storefront.android_apk_url'), 'Unduh APK'],
+                            ['App Store', 'fa-apple', config('services.storefront.app_store_url'), 'Unduh di'],
+                        ] as [$storeName, $icon, $storeUrl, $downloadLabel])
                             @if ($storeUrl)
                                 <a class="inline-flex items-center gap-3 rounded-[.65rem] px-3.5 py-2 font-bold leading-tight [&_i]:text-[1.45rem] [&_small]:block [&_small]:text-[.8125rem] [&_small]:font-medium bg-badge text-white motion-safe:transition motion-safe:hover:-translate-y-0.5 hover:shadow-storefront" href="{{ $storeUrl }}">
                                     <i class="fa-brands {{ $icon }}" aria-hidden="true"></i>
-                                    <span><small>Unduh di</small>{{ $storeName }}</span>
+                                    <span><small>{{ $downloadLabel }}</small>{{ $storeName }}</span>
                                 </a>
                             @else
                                 <span class="inline-flex items-center gap-3 rounded-[.65rem] px-3.5 py-2 font-bold leading-tight [&_i]:text-[1.45rem] [&_small]:block [&_small]:text-[.8125rem] [&_small]:font-medium bg-card text-muted shadow-sm">
@@ -120,7 +120,7 @@
                             @endif
                         @endforeach
                     </div>
-                    @unless (config('services.storefront.google_play_url') && config('services.storefront.app_store_url'))
+                    @unless (config('services.storefront.app_store_url'))
                         <a class="text-gold-ink underline underline-offset-4" href="#contact">Tanyakan akses aplikasi</a>
                     @endunless
                 </div>
