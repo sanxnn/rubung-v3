@@ -68,7 +68,7 @@
                                         <div
                                             class="h-12 w-12 shrink-0 rounded-lg bg-gray-100 overflow-hidden border border-gray-200">
                                             @if ($product->image)
-                                                <img src="{{ asset('storage/' . $product->image) }}"
+                                                <img src="{{ url('/api/storage-image/'.$product->image) }}"
                                                     class="h-full w-full object-cover">
                                             @else
                                                 <div class="flex h-full w-full items-center justify-center text-gray-400"><i
